@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>My To-Do List</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <h1>My To-Do List ✅</h1>
+
+        <form action="/add" method="post">
+            <input type="text" name="task" placeholder="Enter new task..." required>
+            <input type="date" name="due_date">
+            <select name="priority">
+                <option value="">Priority</option>
+                <option value="High">High</option>
+                <option value="Medium">Medium</option>
+                <option value="Low">Low</option>
+            </select>
+            <button type="submit">Add</button>
+        </form>
+
+        <ul id="task-list">
+            {% for task in tasks %}
+            <li class="{{ 'completed' if task.completed else '' }}" draggable="true" data-index="{{ loop.index0 }}">
+                <input type="checkbox" onclick="location.href='/toggle/{{ loop.index0 }}'" {% if task.completed %}checked{% endif %}>
+                <span>{{ task.name }}</span>
+                {% if task.due_date %} <small>(Due: {{ task.due_date }})</small> {% endif %}
+                {% if task.priority %} <small>[{{ task.priority }}]</small> {% endif %}
+                <div class="actions">
+                    <a href="/edit/{{ loop.index0 }}" class="edit-btn">✏️</a>
+                    <a href="/delete/{{ loop.index0 }}" class="delete-btn">❌</a>
+                </div>
+            </li>
+            {% endfor %}
+        </ul>
+    </div>
+
+<script>
+// Drag & Drop Reordering
+const list = document.getElementById("task-list");
+let draggedItem = null;
+
+list.addEventListener("dragstart", e => {
+    draggedItem = e.target;
+    e.dataTransfer.effectAllowed = "move";
+});
+
+list.addEventListener("dragover", e => {
+    e.preventDefault();
+    const afterElement = getDragAfterElement(list, e.clientY);
+    if (afterElement == null) {
+        list.appendChild(draggedItem);
+    } else {
+        list.insertBefore(draggedItem, afterElement);
+    }
+});
+
+list.addEventListener("drop", async e => {
+    const order = Array.from(list.children).map(li => li.getAttribute("data-index"));
+    await fetch("/reorder", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({order: order})
+    });
+});
+
+function getDragAfterElement(container, y) {
+    const draggableElements = [...container.querySelectorAll("li:not(.dragging)")];
+    return draggableElements.reduce((closest, child) => {
+        const box = child.getBoundingClientRect();
+        const offset = y - box.top - box.height/2;
+        if (offset < 0 && offset > closest.offset) {
+            return { offset: offset, element: child }
+        } else { return closest; }
+    }, { offset: Number.NEGATIVE_INFINITY }).element;
+}
+</script>
+
+</body>
+</html>
