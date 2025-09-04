@@ -51,10 +51,10 @@ def toggle(task_id):
         tasks[task_id]["completed"] = not tasks[task_id]["completed"]
     return redirect(url_for('index'))
 
-# Optional: API endpoint for drag-and-drop reordering
+# Optional: API endpoint for drag-and-drop reorderingg
 @app.route('/reorder', methods=['POST'])
 def reorder():
-    order = request.json.get("order")  # list of indices
+    order = request.json.get("order")  # list of indicess
     global tasks
     tasks = [tasks[i] for i in order]
     return jsonify({"status": "success"})
